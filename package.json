@@ -1,0 +1,24 @@
+{
+  "name": "mirro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @mirro/api --filter @mirro/worker --filter @mirro/web dev",
+    "dev:api": "pnpm --filter @mirro/api dev",
+    "dev:worker": "pnpm --filter @mirro/worker dev",
+    "dev:web": "pnpm --filter @mirro/web dev",
+    "build": "pnpm --filter @mirro/shared build && pnpm --filter @mirro/board-model build && pnpm --filter @mirro/api build && pnpm --filter @mirro/worker build && pnpm --filter @mirro/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "db:push": "pnpm --filter @mirro/api db:push",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

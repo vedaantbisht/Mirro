@@ -1,0 +1,33 @@
+{
+  "name": "@mirro/api",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "db:push": "drizzle-kit push --force"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@hocuspocus/server": "^2.15.2",
+    "@mirro/board-model": "workspace:*",
+    "@mirro/shared": "workspace:*",
+    "bullmq": "^5.34.3",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.38.3",
+    "fastify": "^5.2.0",
+    "ioredis": "^5.4.2",
+    "pg": "^8.13.1",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.22",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "drizzle-kit": "^0.30.1",
+    "tsx": "^4.19.2"
+  }
+}

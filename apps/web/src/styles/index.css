@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-cream: #F7F3EB;
+  --color-sand: #EFE9DD;
+  --color-bone: #FCF9F3;
+  --color-ink: #171614;
+  --color-ink-soft: #59554C;
+  --color-lime: #C8F135;
+  --color-cobalt: #2557FF;
+  --color-coral: #FF5D47;
+  --color-orange: #FF8A2B;
+  --color-mint: #12B886;
+}
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Tactile subtle studio paper grain */
+.paper-texture {
+  background-color: #F7F3EB;
+  background-image:
+    radial-gradient(rgba(23, 22, 20, 0.045) 1px, transparent 1px),
+    radial-gradient(rgba(23, 22, 20, 0.025) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+.studio-panel {
+  background: rgba(252, 249, 243, 0.94);
+  border: 1.5px solid rgba(23, 22, 20, 0.14);
+  box-shadow: 0 12px 32px -12px rgba(23, 22, 20, 0.16), 0 2px 6px rgba(23, 22, 20, 0.06);
+}
+
+.studio-btn-primary {
+  background: #171614;
+  color: #FCF9F3;
+  border: 1.5px solid #171614;
+  box-shadow: 3px 3px 0px #C8F135;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+.studio-btn-primary:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #C8F135;
+}
+.studio-btn-primary:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #C8F135;
+}
+
+.studio-btn-accent {
+  background: #C8F135;
+  color: #171614;
+  border: 1.5px solid #171614;
+  box-shadow: 3px 3px 0px #171614;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.studio-btn-accent:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #171614;
+}
+.studio-btn-accent:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #171614;
+}
+
+.studio-card-hard {
+  background: #FCF9F3;
+  border: 1.5px solid #171614;
+  box-shadow: 4px 4px 0px #171614;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 22, 20, 0.2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 22, 20, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
