@@ -49,8 +49,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       : (env.INTERNAL_SERVICE_TOKEN ?? DEVELOPMENT_INTERNAL_TOKEN);
 
   return {
-    apiPort: Number(env.API_PORT ?? 4000),
-    hocuspocusPort: Number(env.HOCUSPOCUS_PORT ?? 4001),
+    apiPort: Number(env.PORT ?? env.API_PORT ?? 4000),
+      hocuspocusPort: Number(
+    env.MIRRO_SERVICE_ROLE === 'sync'
+    ? (env.PORT ?? env.HOCUSPOCUS_PORT ?? 4001)
+    : (env.HOCUSPOCUS_PORT ?? 4001)
+),
     webUrl,
     corsOrigins,
     nodeEnv,

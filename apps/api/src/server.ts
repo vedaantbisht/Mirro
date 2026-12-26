@@ -1621,24 +1621,48 @@ export async function buildApp() {
 }
 
 async function main() {
+  const serviceRole = process.env.MIRRO_SERVICE_ROLE;
+  if (serviceRole && serviceRole !== 'api' && serviceRole !== 'sync') {
+    throw new Error(`Invalid MIRRO_SERVICE_ROLE: ${serviceRole}`);
+  }
+
+  const runApi = serviceRole !== 'sync';
+  const runSync = serviceRole !== 'api';
+
   await ensureDatabaseSchema();
-  const app = await buildApp();
-  const hocuspocus = createCollaborationServer();
+  const app = runApi ? await buildApp() : undefined;
+  const hocuspocus = runSync ? createCollaborationServer() : undefined;
 
-  await hocuspocus.listen();
-  await app.listen({ port: config.apiPort, host: '0.0.0.0' });
-  const stopNotificationOutboxWorker = startNotificationOutboxWorker();
+  if (hocuspocus) await hocuspocus.listen();
+  if (app) await app.listen({ port: config.apiPort, host: '0.0.0.0' });
+  const stopNotificationOutboxWorker = app ? startNotificationOutboxWorker() : undefined;
 
-  console.log(`MIRRO API listening on http://localhost:${config.apiPort}`);
-  console.log(`MIRRO Hocuspocus WS listening on ws://localhost:${config.hocuspocusPort}`);
-  console.log(`Eval API: ${config.enableEvalApi ? 'ENABLED' : 'DISABLED'} | AI Provider: ${config.aiProvider}`);
+  if (app) {
+    console.log(`MIRRO API listening on http://localhost:${config.apiPort}`);
+    console.log(`Eval API: ${config.enableEvalApi ? 'ENABLED' : 'DISABLED'} | AI Provider: ${config.aiProvider}`);
+  }
+  if (hocuspocus) {
+    console.log(`MIRRO Hocuspocus WS listening on ws://localhost:${config.hocuspocusPort}`);
+  }
 
-  const shutdown = async () => {
-    await stopNotificationOutboxWorker();
-    await hocuspocus.destroy();
-    await app.close();
-    await pool.end();
-    process.exit(0);
+  let shutdownPromise: Promise<void> | undefined;
+  const shutdown = () => {
+    shutdownPromise ??= (async () => {
+      const serviceShutdowns = await Promise.allSettled([
+        ...(stopNotificationOutboxWorker ? [stopNotificationOutboxWorker()] : []),
+        ...(hocuspocus ? [hocuspocus.destroy()] : []),
+        ...(app ? [app.close()] : []),
+      ]);
+      const databaseShutdown = await Promise.allSettled([pool.end()]);
+      const failures = [...serviceShutdowns, ...databaseShutdown].filter(
+        (result) => result.status === 'rejected'
+      );
+      if (failures.length > 0) {
+        console.error('Errors occurred during graceful shutdown:', failures);
+        process.exitCode = 1;
+      }
+    })();
+    return shutdownPromise;
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
