@@ -112,6 +112,7 @@ export function createCollaborationServer(manager: BoardDocManager = docManager)
 
     async onLoadDocument(data) {
       const boardId = data.documentName;
+      await manager.reconcileFromDatabase(boardId);
       const state = await manager.encodeState(boardId);
       if (state.byteLength > 0) {
         Y.applyUpdate(data.document, state, ORIGIN_API_SYNC);
@@ -141,9 +142,9 @@ export function createCollaborationServer(manager: BoardDocManager = docManager)
   // Wire REST/AI/restore mutations -> live Hocuspocus connected clients
   manager.setBroadcaster((boardId, update) => {
     const liveDoc = server.documents.get(boardId);
-    if (liveDoc) {
-      Y.applyUpdate(liveDoc, update, ORIGIN_API_SYNC);
-    }
+    if (!liveDoc) return false;
+    Y.applyUpdate(liveDoc, update, ORIGIN_API_SYNC);
+    return true;
   });
 
   return server;

@@ -71,6 +71,10 @@ import {
   dispatchPendingNotifications,
   startNotificationOutboxWorker,
 } from './services/notificationOutbox.js';
+import {
+  startBoardUpdatePublisher,
+  startBoardUpdateSubscriber,
+} from './services/boardUpdatePropagation.js';
 import { createCollaborationServer } from './collaboration/hocuspocus.js';
 
 async function logActivity(
@@ -1634,6 +1638,14 @@ async function main() {
   await ensureDatabaseSchema();
   const app = runApi ? await buildApp() : undefined;
   const hocuspocus = runSync ? createCollaborationServer() : undefined;
+  const stopBoardUpdatePublisher = app || hocuspocus ? startBoardUpdatePublisher() : undefined;
+  const stopBoardUpdateSubscriber =
+    app || hocuspocus
+      ? startBoardUpdateSubscriber(docManager, () => [
+          ...docManager.activeBoardIds(),
+          ...(hocuspocus?.documents.keys() ?? []),
+        ])
+      : undefined;
 
   if (hocuspocus) await hocuspocus.listen();
   if (app) await app.listen({ port: config.apiPort, host: '0.0.0.0' });
@@ -1678,6 +1690,8 @@ async function main() {
 
       const serviceShutdowns = await Promise.allSettled([
         ...(stopNotificationOutboxWorker ? [stopNotificationOutboxWorker()] : []),
+        ...(stopBoardUpdatePublisher ? [stopBoardUpdatePublisher()] : []),
+        ...(stopBoardUpdateSubscriber ? [stopBoardUpdateSubscriber()] : []),
         ...(hocuspocus ? [hocuspocus.destroy()] : []),
         ...(app ? [app.close()] : []),
       ]);
