@@ -214,3 +214,11 @@ Other known limitations:
 - Update idempotency receipts are retained for the lifetime of a board to support old offline replays; storage grows until the board is deleted.
 - `/api/health` reports PostgreSQL status; it is not a complete Redis/worker readiness or production monitoring check.
 - Redis Pub/Sub notices are transient; PostgreSQL reconciliation on document load and the two-second sweep of loaded boards recover missed notices. The sweep adds database reads in proportion to active documents.
+
+### AI Usage and Limitations
+
+MIRRO integrates Google Gemini for AI-powered idea clustering, diagram generation, and board summaries.
+
+The project currently uses the Gemini API free tier, which has usage and rate limits. If the quota is exceeded, AI features may become temporarily unavailable until the quota resets. The application displays an appropriate message in this situation.
+
+Core whiteboard functionality, including drawing, collaboration, and board persistence, is designed to work independently of AI availability.
