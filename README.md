@@ -201,6 +201,8 @@ MIRRO was developed with AI assistance; it is not represented as exclusively man
 
 MIRRO has **not** been verified as deployed or production-operated. There is no production deployment URL or application Dockerfile in this repository. `docker-compose.yml` starts local PostgreSQL and Redis only. The package scripts provide development servers and build/start commands for API and worker, but production web hosting, TLS termination, secrets provisioning, backups, monitoring, and deployment orchestration remain deployment responsibilities.
 
+For a single Render Free API service, set `MIRRO_SERVICE_ROLE=api` and build the workspace before starting the API; this starts the existing BullMQ worker alongside Fastify. Local `pnpm dev` continues to run the worker as its own process.
+
 Other known limitations:
 
 - Schema setup runs through API startup DDL and `pnpm db:push`; there is no checked-in versioned Drizzle migration history.

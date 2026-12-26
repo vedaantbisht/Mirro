@@ -1,5 +1,7 @@
 import './loadEnv.js';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import { desc, eq, inArray, and } from 'drizzle-orm';
@@ -1636,6 +1638,20 @@ async function main() {
   if (hocuspocus) await hocuspocus.listen();
   if (app) await app.listen({ port: config.apiPort, host: '0.0.0.0' });
   const stopNotificationOutboxWorker = app ? startNotificationOutboxWorker() : undefined;
+  const aiWorker =
+    app && serviceRole === 'api'
+      ? spawn(
+          process.execPath,
+          [fileURLToPath(new URL('../../worker/dist/index.js', import.meta.url))],
+          {
+            env: {
+              ...process.env,
+              API_URL: process.env.API_URL ?? `http://127.0.0.1:${config.apiPort}`,
+            },
+            stdio: 'inherit',
+          }
+        )
+      : undefined;
 
   if (app) {
     console.log(`MIRRO API listening on http://localhost:${config.apiPort}`);
@@ -1648,6 +1664,18 @@ async function main() {
   let shutdownPromise: Promise<void> | undefined;
   const shutdown = () => {
     shutdownPromise ??= (async () => {
+      const workerShutdown = aiWorker
+        ? new Promise<void>((resolve) => {
+            if (!aiWorker.pid || aiWorker.exitCode !== null || aiWorker.signalCode !== null) {
+              resolve();
+              return;
+            }
+            aiWorker.once('exit', () => resolve());
+            if (!aiWorker.kill('SIGTERM')) resolve();
+          })
+        : Promise.resolve();
+      await Promise.allSettled([workerShutdown]);
+
       const serviceShutdowns = await Promise.allSettled([
         ...(stopNotificationOutboxWorker ? [stopNotificationOutboxWorker()] : []),
         ...(hocuspocus ? [hocuspocus.destroy()] : []),
@@ -1664,6 +1692,18 @@ async function main() {
     })();
     return shutdownPromise;
   };
+  aiWorker?.on('error', (error) => {
+    if (shutdownPromise) return;
+    console.error('[ai-worker] Process error:', error);
+    process.exitCode = 1;
+    void shutdown();
+  });
+  aiWorker?.on('exit', (code, signal) => {
+    if (shutdownPromise) return;
+    console.error(`[ai-worker] Exited unexpectedly (code=${code}, signal=${signal})`);
+    process.exitCode = 1;
+    void shutdown();
+  });
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
