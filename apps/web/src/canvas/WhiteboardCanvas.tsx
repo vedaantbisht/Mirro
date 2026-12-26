@@ -28,6 +28,7 @@ import {
 import { DEFAULT_DIMENSIONS_BY_TYPE } from '@mirro/board-model';
 import {
   drawBoardScene,
+  fitObjectsInViewport,
   hitTestConnectorHandle,
   hitTestHandle,
   hitTestObject,
@@ -46,6 +47,7 @@ interface WhiteboardCanvasProps {
   canRedo: boolean;
   selectedIds: string[];
   focusObjectId?: string;
+  focusObjectIds?: string[];
   onSelectChange: (ids: string[]) => void;
   onAddObject: (input: {
     type: BoardObjectType;
@@ -120,6 +122,7 @@ export function WhiteboardCanvas(props: WhiteboardCanvasProps) {
     canRedo,
     selectedIds,
     focusObjectId,
+    focusObjectIds,
     onSelectChange,
     onAddObject,
     onPatchObject,
@@ -226,6 +229,26 @@ export function WhiteboardCanvas(props: WhiteboardCanvasProps) {
     onSelectChange([target.id]);
   }, [focusObjectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const focusObjectIdsKey = focusObjectIds?.join('\0') ?? '';
+  const lastFocusedObjectIdsRef = useRef<{ key: string; width: number; height: number } | null>(null);
+  useEffect(() => {
+    const lastFocus = lastFocusedObjectIdsRef.current;
+    if (
+      !focusObjectIds?.length ||
+      (lastFocus?.key === focusObjectIdsKey &&
+        lastFocus.width === size.w &&
+        lastFocus.height === size.h)
+    ) {
+      return;
+    }
+    const requestedIds = new Set(focusObjectIds);
+    const focusedObjects = objects.filter((object) => requestedIds.has(object.id));
+    if (focusedObjects.length !== requestedIds.size) return;
+
+    lastFocusedObjectIdsRef.current = { key: focusObjectIdsKey, width: size.w, height: size.h };
+    setViewport(fitObjectsInViewport(focusedObjects, size.w, size.h));
+  }, [focusObjectIds, focusObjectIdsKey, objects, size.w, size.h]);
+
   // Draw canvas on state changes (60fps smooth)
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -261,7 +284,7 @@ export function WhiteboardCanvas(props: WhiteboardCanvasProps) {
 
   const zoomAt = useCallback((nextZoom: number, screenX: number, screenY: number) => {
     setViewport((prev) => {
-      const clamped = Math.max(0.15, Math.min(3.5, nextZoom));
+      const clamped = Math.max(0.005, Math.min(3.5, nextZoom));
       const wx = (screenX - prev.x) / prev.zoom;
       const wy = (screenY - prev.y) / prev.zoom;
       return {
@@ -274,20 +297,7 @@ export function WhiteboardCanvas(props: WhiteboardCanvasProps) {
 
   const fitToScreen = useCallback(() => {
     const objs = objectsRef.current;
-    if (objs.length === 0) {
-      setViewport({ x: size.w / 2, y: size.h / 2, zoom: 1 });
-      return;
-    }
-    const minX = Math.min(...objs.map((o) => o.x));
-    const maxX = Math.max(...objs.map((o) => o.x + o.w));
-    const minY = Math.min(...objs.map((o) => o.y));
-    const maxY = Math.max(...objs.map((o) => o.y + o.h));
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    const spanW = Math.max(360, maxX - minX + 180);
-    const spanH = Math.max(260, maxY - minY + 180);
-    const z = Math.max(0.2, Math.min(1.5, Math.min(size.w / spanW, size.h / spanH)));
-    setViewport({ x: size.w / 2 - cx * z, y: size.h / 2 - cy * z, zoom: z });
+    setViewport(fitObjectsInViewport(objs, size.w, size.h));
   }, [size.w, size.h]);
 
   const commitInlineEdit = useCallback(() => {

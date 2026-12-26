@@ -47,6 +47,7 @@ export function BoardPage({ boardId, shareToken, focusObjectId }: BoardPageProps
   const [metaLoaded, setMetaLoaded] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [focusObjectIds, setFocusObjectIds] = useState<string[]>([]);
   const [drawerMode, setDrawerMode] = useState<'ai' | 'comments' | 'history' | 'share' | null>(null);
   const [aiTab, setAiTab] = useState<'cluster' | 'diagram' | 'summary'>('cluster');
   const [commentTargetId, setCommentTargetId] = useState<string | null>(null);
@@ -270,6 +271,7 @@ export function BoardPage({ boardId, shareToken, focusObjectId }: BoardPageProps
         canRedo={sync.canRedo}
         selectedIds={selectedIds}
         focusObjectId={focusObjectId}
+        focusObjectIds={focusObjectIds}
         onSelectChange={setSelectedIds}
         onAddObject={(input) => sync.addObject(input)}
         onPatchObject={(id, patch) => sync.patchObject(id, patch)}
@@ -306,6 +308,7 @@ export function BoardPage({ boardId, shareToken, focusObjectId }: BoardPageProps
           onClose={() => setDrawerMode(null)}
           onUndoLast={sync.undo}
           onRegisterAiUndo={sync.registerAiUndo}
+          onDiagramApplied={setFocusObjectIds}
         />
       )}
     </div>

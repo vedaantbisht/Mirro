@@ -7,6 +7,30 @@ export interface Viewport {
   zoom: number;
 }
 
+export function fitObjectsInViewport(
+  objects: BoardObject[],
+  width: number,
+  height: number
+): Viewport {
+  if (objects.length === 0) return { x: width / 2, y: height / 2, zoom: 1 };
+
+  const minX = Math.min(...objects.map((obj) => obj.x));
+  const maxX = Math.max(...objects.map((obj) => obj.x + obj.w));
+  const minY = Math.min(...objects.map((obj) => obj.y));
+  const maxY = Math.max(...objects.map((obj) => obj.y + obj.h));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const spanW = Math.max(360, maxX - minX + 180);
+  const spanH = Math.max(260, maxY - minY + 180);
+  const zoom = Math.max(0.005, Math.min(1.5, width / spanW, height / spanH));
+
+  return {
+    x: width / 2 - cx * zoom,
+    y: height / 2 - cy * zoom,
+    zoom,
+  };
+}
+
 export interface HandleRect {
   name: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
   x: number;

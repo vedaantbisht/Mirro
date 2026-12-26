@@ -35,6 +35,7 @@ interface DrawerProps {
   onClose: () => void;
   onUndoLast: () => void;
   onRegisterAiUndo: (command: AiUndoCommand) => Promise<boolean>;
+  onDiagramApplied: (createdIds: string[]) => void;
 }
 
 export function BoardDrawers({
@@ -50,6 +51,7 @@ export function BoardDrawers({
   initialAiTab,
   onClose,
   onRegisterAiUndo,
+  onDiagramApplied,
 }: DrawerProps) {
   const pushToast = useAppStore((s) => s.pushToast);
   const canEdit = role === 'OWNER' || role === 'EDITOR';
@@ -241,6 +243,9 @@ export function BoardDrawers({
     try {
       const result = await api.applyAiJob(token, boardId, jobId);
       setAiJobs((jobs) => jobs.map((job) => (job.id === jobId ? { ...job, applied: true } : job)));
+      if (result.kind === 'diagram' && result.createdIds?.length) {
+        onDiagramApplied(result.createdIds);
+      }
       const undoReady = result.undo
         ? await onRegisterAiUndo({ id: jobId, ...result.undo })
         : false;

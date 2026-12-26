@@ -1,8 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { createBoardDoc, createObject, listObjects } from '@mirro/board-model';
-import { hitTestConnectorHandle, hitTestObject } from './renderer';
+import { fitObjectsInViewport, hitTestConnectorHandle, hitTestObject } from './renderer';
 
 describe('canvas connector interactions', () => {
+  it('fits a far-away diagram inside the viewport below the previous zoom-out limit', () => {
+    const doc = createBoardDoc();
+    const frame = createObject(doc, {
+      type: 'frame',
+      x: 40_000,
+      y: -20_000,
+      w: 12_000,
+      h: 6_000,
+      text: 'Generated diagram',
+    });
+
+    const viewport = fitObjectsInViewport([frame], 100, 100);
+    const left = frame.x * viewport.zoom + viewport.x;
+    const top = frame.y * viewport.zoom + viewport.y;
+    const right = (frame.x + frame.w) * viewport.zoom + viewport.x;
+    const bottom = (frame.y + frame.h) * viewport.zoom + viewport.y;
+
+    expect(viewport.zoom).toBeLessThan(0.05);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(100);
+    expect(bottom).toBeLessThanOrEqual(100);
+  });
+
   it('hit-tests all six supported object types for selection', () => {
     const doc = createBoardDoc();
     const types = ['sticky', 'rect', 'ellipse', 'text', 'frame', 'connector'] as const;
